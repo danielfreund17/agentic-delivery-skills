@@ -1,0 +1,1893 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>1 prompt · 1 shot · end-to-end — Agentic Delivery</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,300..700,30..100,0..1;1,9..144,300..700,30..100,0..1&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Brand accent — swap these 6 tokens to rebrand the entire deck */
+  --accent: #4F46E5;
+  --accent-deep: #3730A3;
+  --accent-soft: #C7D2FE;
+  --accent-mist: #EEF2FF;
+  --accent-light: #A5B4FC;
+  --accent-glow: rgba(79, 70, 229, 0.18);
+
+  /* Editorial paper & ink */
+  --ink: #1F1F1F;
+  --ink-soft: #5A5A5A;
+  --ink-muted: #8E8A82;
+  --paper: #FBF8F3;
+  --paper-pure: #FFFFFF;
+  --cream: #F6F2EA;
+  --line: #E6E2D8;
+  --line-soft: #EFEBE2;
+  --paper-grain: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.18 0 0 0 0 0.16 0 0 0 0 0.14 0 0 0 0.55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+
+  /* Semantic status */
+  --green: #189E5C;
+  --amber: #D98A16;
+
+  /* Typography */
+  --serif: 'DM Serif Display', 'Iowan Old Style', Georgia, serif;
+  --sans: 'Fraunces', 'Iowan Old Style', 'Hoefler Text', Georgia, serif;
+  --mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Consolas, monospace;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-variation-settings: "opsz" 18, "wght" 380, "SOFT" 50, "WONK" 0;
+  font-feature-settings: "ss01";
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+/* Paper grain overlay */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: var(--paper-grain);
+  background-size: 220px 220px;
+  opacity: 0.35;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Magazine column gutter rules */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0 6vw;
+  border-left: 1px solid var(--line-soft);
+  border-right: 1px solid var(--line-soft);
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0.6;
+}
+
+.deck, .nav-bar, .kbd-hint, .overview { position: relative; z-index: 2; }
+
+/* ─── Magnetic two-layer cursor ─── */
+.cursor-dot, .cursor-ring {
+  position: fixed;
+  pointer-events: none;
+  z-index: 9999;
+  top: 0; left: 0;
+  border-radius: 50%;
+  will-change: transform;
+  mix-blend-mode: multiply;
+  opacity: 0;
+  transition: opacity 250ms ease, width 280ms cubic-bezier(0.34, 1.56, 0.64, 1), height 280ms cubic-bezier(0.34, 1.56, 0.64, 1), background-color 200ms ease, border-color 200ms ease;
+}
+.cursor-dot {
+  width: 7px; height: 7px;
+  background: var(--accent);
+  transform: translate(-50%, -50%);
+}
+.cursor-ring {
+  width: 32px; height: 32px;
+  border: 1.5px solid var(--accent);
+  background: transparent;
+  transform: translate(-50%, -50%);
+}
+body.cursor-ready .cursor-dot,
+body.cursor-ready .cursor-ring { opacity: 1; }
+body.cursor-hover .cursor-dot { width: 4px; height: 4px; background: var(--accent-deep); }
+body.cursor-hover .cursor-ring {
+  width: 56px; height: 56px;
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+}
+body.cursor-press .cursor-ring { width: 24px; height: 24px; }
+@media (pointer: coarse) {
+  .cursor-dot, .cursor-ring { display: none; }
+}
+
+/* ─── Spotlight hover ─── */
+.pillar, .tl-step, .module-card, .takeaway-card, .lane-card {
+  --mx: 50%; --my: 50%;
+  isolation: isolate;
+}
+.pillar::after, .tl-step::after, .module-card::after, .takeaway-card::after, .lane-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle 220px at var(--mx) var(--my),
+                              color-mix(in srgb, var(--accent) 10%, transparent), transparent 55%);
+  opacity: 0;
+  transition: opacity 280ms ease;
+  pointer-events: none;
+  border-radius: inherit;
+  z-index: 0;
+}
+.pillar:hover::after, .tl-step:hover::after, .module-card:hover::after,
+.takeaway-card:hover::after, .lane-card:hover::after { opacity: 1; }
+.pillar > *, .tl-step > *, .module-card > *, .takeaway-card > *, .lane-card > * {
+  position: relative; z-index: 1;
+}
+
+/* ─── Deck container ─── */
+.deck {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  overflow: hidden;
+}
+
+.slide {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transform: translateX(40px);
+  transition: opacity 500ms ease, transform 500ms var(--ease);
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2.8vh 7.5vw 62px;
+  overflow: hidden;
+}
+.slide.active {
+  opacity: 1;
+  transform: translateX(0);
+  pointer-events: auto;
+}
+.slide.past {
+  opacity: 0;
+  transform: translateX(-40px);
+}
+
+.slide-inner {
+  width: 100%;
+  max-width: 1320px;
+  position: relative;
+}
+
+/* ─── Typography ─── */
+h1, h2, h3 { font-family: var(--serif); font-weight: 400; letter-spacing: -0.01em; line-height: 1.05; color: var(--ink); }
+h1 { font-size: clamp(48px, 7.6vw, 116px); }
+h2 { font-size: clamp(32px, 4.4vw, 68px); }
+h3 { font-size: clamp(22px, 2.3vw, 34px); }
+
+p, li { font-family: var(--sans); font-weight: 400; color: var(--ink-soft); line-height: 1.5; }
+p.lead { font-size: clamp(15px, 1.35vw, 20px); color: var(--ink-soft); }
+
+.eyebrow {
+  font-family: var(--mono); font-weight: 600;
+  font-size: 11px; letter-spacing: 0.22em; text-transform: uppercase;
+  color: var(--accent); margin-bottom: 10px; display: inline-flex; align-items: center; gap: 12px;
+}
+.eyebrow::before {
+  content: ''; width: 28px; height: 2px; background: var(--accent); display: inline-block;
+  transform: scaleX(0); transform-origin: left center;
+  transition: transform 600ms var(--ease) 100ms;
+}
+.slide.active .eyebrow::before { transform: scaleX(1); }
+.eyebrow::after {
+  content: '§';
+  font-family: var(--serif); font-style: italic; font-weight: 400;
+  font-size: 18px; color: var(--accent); opacity: 0.65;
+  letter-spacing: 0; margin-left: 4px; line-height: 1;
+  transform: translateY(-1px);
+}
+
+.accent { color: var(--accent); }
+.italic { font-style: italic; }
+em { font-style: italic; color: var(--accent); font-family: var(--serif); }
+strong { font-weight: 700; color: var(--ink); }
+code, .mono { font-family: var(--mono); font-size: 0.9em; }
+
+/* ─── Animated hand-drawn brush stroke underline ─── */
+.underline { position: relative; display: inline-block; }
+.underline::after {
+  content: '';
+  position: absolute;
+  left: -1.5%; right: -1.5%;
+  bottom: 0.02em;
+  height: 0.46em;
+  z-index: -1;
+  background: var(--accent-light);
+  opacity: 0.82;
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 50' preserveAspectRatio='none'%3E%3Cpath d='M 4 30 Q 100 18, 200 28 T 396 25' stroke='%23000' stroke-width='26' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 50' preserveAspectRatio='none'%3E%3Cpath d='M 4 30 Q 100 18, 200 28 T 396 25' stroke='%23000' stroke-width='26' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 800ms cubic-bezier(0.32, 0.72, 0.18, 1) 260ms;
+}
+.slide.active .underline::after { clip-path: inset(0 -2% 0 0); }
+
+/* ─── Stagger-on-enter ─── */
+.stagger > * {
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 500ms ease, transform 600ms var(--ease);
+}
+.slide.active .stagger > * { opacity: 1; transform: translateY(0); }
+.slide.active .stagger > *:nth-child(1) { transition-delay: 70ms; }
+.slide.active .stagger > *:nth-child(2) { transition-delay: 130ms; }
+.slide.active .stagger > *:nth-child(3) { transition-delay: 190ms; }
+.slide.active .stagger > *:nth-child(4) { transition-delay: 250ms; }
+.slide.active .stagger > *:nth-child(5) { transition-delay: 310ms; }
+.slide.active .stagger > *:nth-child(6) { transition-delay: 370ms; }
+.slide.active .stagger > *:nth-child(7) { transition-delay: 430ms; }
+.slide.active .stagger > *:nth-child(8) { transition-delay: 490ms; }
+.slide.active .stagger > *:nth-child(9) { transition-delay: 550ms; }
+.slide.active .stagger > *:nth-child(10) { transition-delay: 610ms; }
+.slide.active .stagger > *:nth-child(11) { transition-delay: 670ms; }
+.slide.active .stagger > *:nth-child(12) { transition-delay: 730ms; }
+
+/* ─── Bottom nav bar ─── */
+.nav-bar {
+  position: fixed;
+  left: 0; right: 0; bottom: 0;
+  height: 48px;
+  padding: 0 24px;
+  display: flex; align-items: center; gap: 24px;
+  background: rgba(251, 248, 243, 0.92);
+  backdrop-filter: blur(8px);
+  border-top: 1px solid var(--line);
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--ink-muted);
+  z-index: 50;
+}
+.counter { font-weight: 600; color: var(--ink); min-width: 70px; }
+.progress-track { flex: 1; height: 3px; background: var(--line); border-radius: 2px; overflow: hidden; }
+.progress-bar { height: 100%; background: var(--accent); width: 0; transition: width 500ms var(--ease); }
+.brand { display: flex; align-items: center; gap: 8px; font-family: var(--sans); font-weight: 500; color: var(--ink-soft); }
+.brand .mark-dot { width: 8px; height: 8px; background: var(--accent); border-radius: 50%; box-shadow: 0 0 12px var(--accent-glow); }
+
+.kbd-hint {
+  position: fixed; top: 16px; right: 24px; z-index: 50;
+  display: flex; gap: 6px; align-items: center;
+  font-family: var(--mono); font-size: 11px; color: var(--ink-muted);
+}
+.kbd {
+  padding: 3px 7px; border: 1px solid var(--line);
+  border-radius: 4px; background: var(--paper);
+  font-family: var(--mono); font-size: 11px; color: var(--ink-soft);
+  box-shadow: 0 1px 0 var(--line);
+}
+
+/* ─── Vertical folio (magazine page number, left gutter) ─── */
+.slide-num {
+  position: fixed;
+  top: 50%; left: 22px;
+  transform: translateY(-50%) rotate(-90deg) scale(0.8);
+  transform-origin: center;
+  font-family: var(--mono); font-size: 10px; font-weight: 600;
+  color: var(--ink-muted);
+  letter-spacing: 0.32em; text-transform: uppercase;
+  white-space: nowrap;
+  z-index: 3;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 500ms ease 500ms, transform 600ms cubic-bezier(0.34, 1.4, 0.64, 1) 500ms;
+}
+.slide.active .slide-num {
+  opacity: 1;
+  transform: translateY(-50%) rotate(-90deg) scale(1);
+}
+.slide-num::before { content: '— '; opacity: 0.5; }
+.slide-num::after { content: ' / ' attr(data-total); opacity: 0.5; margin-left: 2px; }
+
+/* ─── SLIDE 1 — HERO ─── */
+.hero { display: flex; align-items: center; justify-content: center; }
+.hero-inner { text-align: center; max-width: 1100px; position: relative; }
+.hero h1 {
+  font-size: clamp(60px, 9.5vw, 158px);
+  line-height: 0.92;
+  margin-bottom: 30px;
+  font-style: italic;
+}
+.hero h1 .line {
+  display: block;
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 700ms ease, transform 800ms var(--ease);
+}
+.slide.hero.active h1 .line:nth-child(1) { opacity: 1; transform: none; transition-delay: 140ms; }
+.slide.hero.active h1 .line:nth-child(2) { opacity: 1; transform: none; transition-delay: 280ms; }
+.slide.hero.active h1 .line:nth-child(3) { opacity: 1; transform: none; transition-delay: 420ms; }
+.hero .sub {
+  font-family: var(--sans); font-weight: 400; font-size: clamp(18px, 1.7vw, 24px);
+  color: var(--ink-soft); margin-top: 20px; max-width: 720px; margin-inline: auto;
+}
+.hero .meta {
+  margin-top: 50px;
+  font-family: var(--mono); font-size: 12px; color: var(--ink-muted);
+  letter-spacing: 0.08em;
+  display: flex; gap: 24px; justify-content: center; flex-wrap: wrap;
+}
+.hero .top-mark {
+  margin-bottom: 24px;
+  font-family: var(--serif); font-style: italic;
+  font-size: 26px; color: var(--ink-muted);
+  letter-spacing: 0.02em;
+}
+.hero .top-mark .mark-accent { color: var(--accent); }
+
+.spark {
+  position: absolute;
+  width: 6px; height: 6px;
+  background: var(--accent);
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+}
+.slide.active .spark { animation: floatSpark 3.6s ease-in-out infinite; }
+.spark.s1 { top: 10%; left: 8%; animation-delay: 0s !important; }
+.spark.s2 { top: 30%; right: 12%; animation-delay: 0.6s !important; }
+.spark.s3 { bottom: 18%; left: 14%; animation-delay: 1.2s !important; }
+.spark.s4 { bottom: 30%; right: 8%; animation-delay: 1.8s !important; }
+.spark.s5 { top: 60%; left: 30%; animation-delay: 2.4s !important; }
+@keyframes floatSpark {
+  0%, 100% { opacity: 0; transform: translateY(0) scale(0.6); }
+  50% { opacity: 0.8; transform: translateY(-30px) scale(1); box-shadow: 0 0 24px var(--accent); }
+}
+
+/* ─── SLIDE 2 — THE SHIFT ─── */
+.shift-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 30px;
+  margin-top: 20px;
+}
+.panel {
+  border-radius: 16px; padding: 20px 22px;
+  position: relative;
+  display: flex; flex-direction: column; gap: 8px;
+}
+.panel.old { background: var(--cream); border: 1px solid var(--line); }
+.panel.new {
+  background: linear-gradient(180deg, var(--accent-mist) 0%, #fff 100%);
+  border: 1px solid var(--accent-soft);
+  box-shadow: 0 12px 40px color-mix(in srgb, var(--accent) 7%, transparent);
+}
+.panel-label {
+  font-family: var(--mono); font-weight: 600;
+  font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase;
+  color: var(--ink-muted);
+}
+.panel.new .panel-label { color: var(--accent); }
+.panel-title {
+  font-family: var(--serif); font-size: clamp(21px, 2vw, 28px);
+  line-height: 1.1; color: var(--ink);
+  margin-bottom: 4px;
+}
+.chat-bubble {
+  font-family: var(--sans); font-size: 13px; line-height: 1.35;
+  padding: 6.5px 12px; border-radius: 12px;
+  max-width: 90%;
+  border: 1px solid var(--line);
+  background: #fff; color: var(--ink-soft);
+}
+.chat-bubble.me { align-self: flex-end; background: var(--accent); color: #fff; border-color: var(--accent); }
+.chat-bubble.agent { background: var(--cream); color: var(--ink); }
+.panel.old .chat-list { display: flex; flex-direction: column; gap: 6px; }
+.run-line {
+  display: flex; align-items: center; gap: 9px;
+  padding: 4.5px 0; font-family: var(--mono); font-size: 11.5px; color: var(--ink-soft);
+  border-bottom: 1px dashed var(--line);
+}
+.run-line:last-child { border-bottom: none; }
+.run-line .check {
+  width: 14px; height: 14px; flex-shrink: 0;
+  background: var(--green); color: #fff; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center; font-size: 9px;
+}
+
+/* ─── SLIDE 3 — THE MINDSET ─── */
+.pillars {
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  gap: 24px; margin-top: 32px;
+}
+.pillar {
+  padding: 28px 24px;
+  border-radius: 18px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  position: relative;
+  transition: transform 400ms var(--ease), border-color 400ms ease, box-shadow 400ms ease;
+}
+.pillar:hover {
+  transform: translateY(-6px);
+  border-color: var(--accent-soft);
+  box-shadow: 0 18px 48px color-mix(in srgb, var(--accent) 9%, transparent);
+}
+.pillar-num {
+  font-family: var(--serif); font-style: italic;
+  font-size: 56px; color: var(--accent); line-height: 1; margin-bottom: 8px;
+}
+.pillar-title { font-family: var(--serif); font-size: 26px; color: var(--ink); margin-bottom: 10px; }
+.pillar-body { font-size: 15px; line-height: 1.5; color: var(--ink-soft); }
+.tagline {
+  margin-top: 32px; padding: 20px 28px;
+  background: var(--ink); color: #fff; border-radius: 12px;
+  font-family: var(--serif); font-size: clamp(19px, 1.9vw, 26px); line-height: 1.3;
+  text-align: center; font-style: italic;
+}
+.tagline em { color: var(--accent-light); }
+
+/* ─── SLIDE 4 — 12 PHASES ─── */
+.timeline {
+  margin-top: 20px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 11px;
+  position: relative;
+}
+.timeline::before {
+  content: ''; position: absolute; top: 18px;
+  left: 4%; right: 4%; height: 2px; background: var(--accent);
+  opacity: 0.25;
+  transform-origin: left center;
+  transform: scaleX(0);
+  transition: transform 1.2s var(--ease) 250ms;
+}
+.slide.active .timeline::before { transform: scaleX(1); }
+.tl-step {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 13px 12px 9px;
+  position: relative;
+  transition: transform 280ms var(--ease), border-color 280ms ease;
+}
+.tl-step:hover { transform: translateY(-4px); border-color: var(--accent-soft); }
+.tl-num {
+  position: absolute; top: -12px; left: 12px;
+  width: 24px; height: 24px;
+  background: var(--accent); color: #fff;
+  border-radius: 50%; font-family: var(--mono); font-weight: 600; font-size: 11px;
+  display: inline-flex; align-items: center; justify-content: center;
+  box-shadow: 0 0 0 4px var(--paper);
+}
+.tl-icon { font-size: 15px; margin-bottom: 2px; }
+.tl-title { font-family: var(--serif); font-size: 15px; color: var(--ink); margin-bottom: 3px; }
+.tl-body { font-size: 11px; line-height: 1.32; color: var(--ink-soft); }
+.tl-tool {
+  margin-top: 6px; padding-top: 5px; border-top: 1px dashed var(--line);
+  font-family: var(--sans); font-style: italic;
+  font-size: 11px; color: var(--ink-muted);
+  text-align: right;
+  font-variation-settings: "opsz" 14, "wght" 400, "SOFT" 100, "WONK" 1;
+}
+.post-note {
+  margin-top: 12px; padding: 10px 16px;
+  background: linear-gradient(90deg, var(--accent-mist) 0%, #fff 70%);
+  border: 1px solid var(--accent-soft);
+  border-radius: 12px;
+  display: flex; align-items: flex-start; gap: 12px;
+  font-size: 12.5px; line-height: 1.42; color: var(--ink);
+  max-width: 1040px;
+}
+.post-note .arrow { font-family: var(--serif); font-style: italic; font-size: 20px; color: var(--accent); line-height: 1; flex-shrink: 0; }
+.post-note code {
+  background: #fff; padding: 1px 6px; border-radius: 4px;
+  border: 1px solid var(--accent-soft); font-size: 11px; color: var(--accent-deep);
+}
+
+/* ─── SLIDE 5 — DEV CLI ─── */
+.infra-grid {
+  display: grid; grid-template-columns: 1.12fr 0.88fr;
+  gap: 36px; margin-top: 14px;
+  align-items: center;
+}
+.infra-hero {
+  margin: 12px 0 0;
+  padding: 12px 18px;
+  background: linear-gradient(135deg, var(--accent-mist) 0%, #fff 78%);
+  border: 1px solid var(--accent-soft);
+  border-left: 4px solid var(--accent);
+  border-radius: 14px;
+  box-shadow: 0 12px 32px color-mix(in srgb, var(--accent) 7%, transparent);
+  display: grid; grid-template-columns: auto 1fr;
+  gap: 18px; align-items: center;
+}
+.infra-hero-title {
+  font-family: var(--serif);
+  font-size: clamp(19px, 2vw, 26px);
+  line-height: 1.1; color: var(--ink);
+  white-space: nowrap;
+}
+.infra-hero-body { font-size: 13px; line-height: 1.44; color: var(--ink-soft); }
+.infra-foot {
+  margin-top: 12px; text-align: center;
+  font-family: var(--mono); font-size: 11px;
+  color: var(--ink-muted); letter-spacing: 0.03em; line-height: 1.45;
+}
+.infra-foot strong { color: var(--ink); font-family: var(--sans); }
+.infra-foot code {
+  background: var(--accent-mist); padding: 2px 7px; border-radius: 4px;
+  border: 1px solid var(--accent-soft); color: var(--accent-deep); font-size: 11px;
+}
+.infra-foot .sep { margin: 0 10px; }
+.dx-points { display: flex; flex-direction: column; gap: 11px; }
+.dx-point { display: grid; grid-template-columns: 44px 1fr; gap: 14px; align-items: start; }
+.dx-icon {
+  width: 42px; height: 42px; flex-shrink: 0;
+  background: var(--accent-mist); border: 1px solid var(--accent-soft);
+  border-radius: 11px;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-family: var(--serif); font-style: italic; font-size: 20px; color: var(--accent);
+}
+.dx-h { font-family: var(--serif); font-size: 19px; color: var(--ink); margin-bottom: 2px; }
+.dx-b { font-size: 13px; line-height: 1.42; color: var(--ink-soft); }
+.dx-b code {
+  background: var(--cream); padding: 1px 5px; border-radius: 4px;
+  border: 1px solid var(--line); font-size: 11.5px; color: var(--accent-deep);
+}
+.wt-viz {
+  background: var(--cream);
+  border: 1px solid var(--line);
+  border-radius: 16px; padding: 22px 20px;
+}
+.wt-viz-title {
+  font-family: var(--mono); font-size: 11px; color: var(--ink-muted);
+  letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 12px;
+}
+.wt-row {
+  display: grid; grid-template-columns: 74px 1fr 92px;
+  gap: 10px; align-items: center;
+  padding: 8.5px 0;
+  border-bottom: 1px dashed var(--line);
+  font-family: var(--mono); font-size: 11.5px;
+}
+.wt-row:last-child { border-bottom: none; }
+.wt-ticket { color: var(--ink); font-weight: 600; }
+.wt-branch { color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wt-env {
+  font-family: var(--mono); font-size: 10.5px;
+  padding: 3px 8px; border-radius: 100px;
+  background: var(--accent-mist); color: var(--accent-deep); border: 1px solid var(--accent-soft);
+  text-align: center;
+}
+.wt-env.green { background: rgba(24, 158, 92, 0.1); color: var(--green); border-color: rgba(24, 158, 92, 0.3); }
+
+/* ─── SLIDE 6 — DATA SOURCES (RADIAL) ─── */
+.radial-wrap {
+  position: relative; margin-top: 22px;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 44px; align-items: center;
+}
+.radial {
+  position: relative; width: 100%; aspect-ratio: 1; max-width: 490px; margin-inline: auto;
+}
+.radial svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.radial-center {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  width: 118px; height: 118px;
+  background: var(--ink); color: #fff;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--serif); font-size: 22px; font-style: italic;
+  box-shadow: 0 0 0 8px var(--paper), 0 0 0 9px var(--accent), 0 0 44px var(--accent-glow);
+  animation: pulseCenter 2.4s ease-in-out infinite;
+}
+@keyframes pulseCenter {
+  0%, 100% { box-shadow: 0 0 0 8px var(--paper), 0 0 0 9px var(--accent), 0 0 28px var(--accent-glow); }
+  50% { box-shadow: 0 0 0 8px var(--paper), 0 0 0 9px var(--accent), 0 0 60px var(--accent-glow); }
+}
+.radial-node {
+  position: absolute;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 100px;
+  padding: 5px 11px;
+  font-family: var(--mono); font-size: 10.5px; color: var(--ink);
+  white-space: nowrap;
+  transition: border-color 280ms ease;
+  cursor: default;
+  animation: nodeBreath 4.2s ease-in-out infinite;
+}
+.radial-node:nth-child(2)  { animation-delay: -0.4s; }
+.radial-node:nth-child(3)  { animation-delay: -0.8s; }
+.radial-node:nth-child(4)  { animation-delay: -1.2s; }
+.radial-node:nth-child(5)  { animation-delay: -1.6s; }
+.radial-node:nth-child(6)  { animation-delay: -2.0s; }
+.radial-node:nth-child(7)  { animation-delay: -2.4s; }
+.radial-node:nth-child(8)  { animation-delay: -2.8s; }
+.radial-node:nth-child(9)  { animation-delay: -3.2s; }
+.radial-node:nth-child(10) { animation-delay: -3.6s; }
+.radial-node:nth-child(11) { animation-delay: -4.0s; }
+.radial-node:nth-child(12) { animation-delay: -0.2s; }
+.radial-node:nth-child(13) { animation-delay: -0.6s; }
+@keyframes nodeBreath {
+  0%, 100% { box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03); border-color: var(--line); }
+  50% { box-shadow: 0 6px 22px var(--accent-glow); border-color: var(--accent-soft); }
+}
+.radial-node:hover {
+  border-color: var(--accent) !important;
+  animation-play-state: paused;
+  box-shadow: 0 8px 24px var(--accent-glow) !important;
+}
+.radial-node .dot-mini {
+  display: inline-block; width: 6px; height: 6px; background: var(--accent); border-radius: 50%;
+  margin-right: 6px; vertical-align: middle;
+}
+.radial-side h3 { margin-bottom: 12px; }
+.radial-list { display: grid; grid-template-columns: 1fr 1fr; gap: 7px 16px; }
+.radial-list li {
+  list-style: none; font-family: var(--mono); font-size: 11.5px; color: var(--ink-soft);
+  padding-left: 14px; position: relative;
+}
+.radial-list li::before {
+  content: ''; position: absolute; left: 0; top: 6px;
+  width: 6px; height: 6px; background: var(--accent); border-radius: 50%;
+}
+
+/* ─── SLIDE 7 — AGENTIC QA ─── */
+.qa-wrap {
+  display: grid; grid-template-columns: 1.15fr 0.85fr;
+  gap: 36px; margin-top: 16px; align-items: start;
+}
+.qa-steps { display: flex; flex-direction: column; }
+.qa-step {
+  display: grid; grid-template-columns: 34px 1fr;
+  gap: 11px; padding: 8px 0;
+  border-bottom: 1px dashed var(--line);
+  align-items: start;
+}
+.qa-step:last-child { border-bottom: none; }
+.qa-step-num { font-family: var(--serif); font-style: italic; font-size: 23px; color: var(--accent); line-height: 1.1; }
+.qa-step-h { font-family: var(--serif); font-size: 17.5px; color: var(--ink); margin-bottom: 2px; }
+.qa-step-h .tool {
+  font-family: var(--mono); font-style: normal; font-size: 10px; font-weight: 600;
+  color: var(--accent-deep); background: var(--accent-mist);
+  border: 1px solid var(--accent-soft); border-radius: 100px;
+  padding: 2px 8px; margin-left: 8px; vertical-align: 2px;
+}
+.qa-step-d { font-size: 12px; color: var(--ink-soft); line-height: 1.4; }
+.qa-step-d code {
+  background: var(--cream); padding: 1px 5px; border-radius: 4px;
+  border: 1px solid var(--line); font-size: 11px; color: var(--accent-deep);
+}
+.qa-loop-card {
+  background: var(--ink); color: #fff;
+  border-radius: 16px; padding: 18px 20px;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.16);
+}
+.qa-loop-title {
+  font-family: var(--mono); font-size: 10.5px; font-weight: 600;
+  letter-spacing: 0.18em; text-transform: uppercase;
+  color: var(--accent-light); margin-bottom: 10px;
+}
+.qa-loop-line {
+  display: flex; align-items: center; gap: 9px;
+  padding: 5px 0; font-family: var(--mono); font-size: 11.5px;
+  color: rgba(255, 255, 255, 0.86);
+  border-bottom: 1px dashed rgba(255, 255, 255, 0.14);
+}
+.qa-loop-line:last-child { border-bottom: none; }
+.qa-loop-line .st { flex-shrink: 0; width: 15px; text-align: center; }
+.qa-loop-line .st.ok { color: #34D399; }
+.qa-loop-line .st.bad { color: #FB7185; }
+.qa-loop-line .st.loop { color: #FBBF24; }
+.qa-loop-line em { color: var(--accent-light); font-style: italic; font-family: var(--serif); }
+.qa-evidence {
+  margin-top: 12px;
+  background: linear-gradient(135deg, var(--accent-mist) 0%, #fff 80%);
+  border: 1px solid var(--accent-soft); border-left: 4px solid var(--accent);
+  border-radius: 14px; padding: 12px 16px;
+  font-size: 12px; line-height: 1.44; color: var(--ink-soft);
+}
+.qa-credit-note {
+  margin-top: 12px;
+  background: var(--paper-pure);
+  border: 1px solid var(--accent-soft);
+  border-left: 4px solid var(--accent);
+  border-radius: 14px;
+  padding: 12px 16px;
+  box-shadow: 0 10px 26px color-mix(in srgb, var(--accent) 6%, transparent);
+}
+.qa-credit-title { font-family: var(--serif); font-style: italic; font-size: 16.5px; color: var(--ink); margin-bottom: 4px; }
+.qa-credit-body { font-size: 12px; line-height: 1.42; color: var(--ink-soft); }
+.qa-credit-note a {
+  display: inline-flex; align-items: center; gap: 7px;
+  margin-top: 8px;
+  font-family: var(--mono); font-size: 11px; font-weight: 600;
+  color: #fff; background: var(--ink);
+  border-radius: 100px; padding: 5px 14px;
+  text-decoration: none;
+  transition: transform 240ms var(--ease), background 200ms ease;
+}
+.qa-credit-note a:hover { transform: translateY(-2px); background: var(--accent); }
+.qa-credit-note a::before { content: '★'; color: var(--accent-light); font-size: 10px; }
+
+/* ─── SLIDE 8 — SELF-HEALING LOOP ─── */
+.loop-wrap {
+  display: grid; grid-template-columns: 0.9fr 1.1fr;
+  gap: 44px; margin-top: 24px; align-items: center;
+}
+.loop-svg { width: 100%; max-width: 430px; margin-inline: auto; aspect-ratio: 1; overflow: visible; }
+.loop-svg circle.path { fill: none; stroke: var(--line); stroke-width: 2; stroke-dasharray: 6 6; }
+.loop-svg circle.flow {
+  fill: none; stroke: var(--accent); stroke-width: 3; stroke-linecap: round;
+  stroke-dasharray: 30 1200;
+  animation: flowDash 4s linear infinite;
+}
+@keyframes flowDash { to { stroke-dashoffset: -1230; } }
+.loop-node { font-family: var(--mono); font-size: 11px; fill: var(--ink); font-weight: 600; }
+.loop-node.fail { fill: var(--accent); }
+.loop-step { display: flex; gap: 14px; padding: 11px 0; border-bottom: 1px solid var(--line); }
+.loop-step:last-child { border-bottom: none; }
+.loop-step-num { font-family: var(--serif); font-style: italic; font-size: 24px; color: var(--accent); min-width: 34px; }
+.loop-step-h { font-family: var(--serif); font-size: 18.5px; color: var(--ink); margin-bottom: 3px; }
+.loop-step-d { font-size: 13.5px; color: var(--ink-soft); line-height: 1.46; }
+
+/* ─── SLIDE 9 — REMOTE DELEGATION LANE ─── */
+.lane-flow { margin: 14px 0 13px; display: flex; align-items: stretch; flex-wrap: nowrap; }
+.lane-flow-step {
+  flex: 1;
+  background: var(--paper); border: 1px solid var(--line);
+  border-radius: 12px; padding: 10px 10px 8px;
+  position: relative; min-width: 0;
+}
+.lane-flow-step + .lane-flow-step { margin-left: 22px; }
+.lane-flow-step + .lane-flow-step::before {
+  content: '→'; position: absolute; left: -17px; top: 50%; transform: translateY(-50%);
+  font-family: var(--serif); font-style: italic; color: var(--accent); font-size: 15px;
+}
+.lane-flow-h { font-family: var(--serif); font-size: 14px; color: var(--ink); margin-bottom: 2px; }
+.lane-flow-d { font-size: 10.5px; line-height: 1.3; color: var(--ink-soft); }
+.lane-flow-step.dark { background: var(--ink); border-color: var(--ink); }
+.lane-flow-step.dark .lane-flow-h { color: #fff; }
+.lane-flow-step.dark .lane-flow-d { color: rgba(255, 255, 255, 0.78); }
+.lane-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.lane-card {
+  background: var(--paper); border: 1px solid var(--line);
+  border-radius: 12px; padding: 12px 14px; position: relative;
+  transition: transform 280ms var(--ease), border-color 280ms ease, box-shadow 280ms ease;
+}
+.lane-card:hover {
+  transform: translateY(-3px); border-color: var(--accent-soft);
+  box-shadow: 0 12px 32px color-mix(in srgb, var(--accent) 8%, transparent);
+}
+.lane-card-h { font-family: var(--serif); font-size: 15px; color: var(--ink); margin-bottom: 4px; display: flex; align-items: baseline; gap: 6px; }
+.lane-card-d { font-size: 11.5px; line-height: 1.38; color: var(--ink-soft); }
+.lane-card-d code {
+  background: var(--cream); padding: 1px 4px; border-radius: 4px;
+  border: 1px solid var(--line); font-size: 10.5px; color: var(--accent-deep);
+}
+.lane-banner {
+  margin-top: 12px;
+  display: grid; grid-template-columns: 1fr auto;
+  gap: 20px; align-items: center;
+  background: linear-gradient(90deg, var(--accent-mist) 0%, #fff 75%);
+  border: 1px solid var(--accent-soft); border-left: 4px solid var(--accent);
+  border-radius: 14px; padding: 11px 16px;
+}
+.lane-banner-text { font-size: 12.5px; line-height: 1.44; color: var(--ink); }
+.lane-banner-stats {
+  display: flex; gap: 22px; font-family: var(--mono); font-size: 10px; color: var(--ink-muted);
+  text-align: center; white-space: nowrap; line-height: 1.3;
+}
+.lane-banner-stats b {
+  display: block; font-family: var(--serif); font-style: italic;
+  font-size: 22px; color: var(--accent); line-height: 1.1;
+}
+
+/* ─── SLIDE 10 — SKILL CATALOG ─── */
+.cli-cmd {
+  margin: 16px 0 20px;
+  background: var(--ink); color: #fff;
+  border-radius: 14px; padding: 15px 22px;
+  display: flex; align-items: center; gap: 14px;
+  font-family: var(--mono); font-size: 14px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.16);
+  cursor: pointer;
+  transition: transform 280ms var(--ease);
+}
+.cli-cmd:hover { transform: translateY(-2px); }
+.cli-cmd .prompt { color: var(--accent-light); }
+.cli-cmd .copy-btn {
+  margin-left: auto; padding: 5px 12px; border-radius: 6px;
+  background: rgba(255, 255, 255, 0.1);
+  font-family: var(--sans); font-size: 12px; color: rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  cursor: pointer; transition: background 200ms;
+}
+.cli-cmd .copy-btn:hover { background: rgba(255, 255, 255, 0.2); }
+.cli-cmd.copied .copy-btn { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+.module-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.module-card {
+  padding: 15px 18px;
+  background: var(--paper); border: 1px solid var(--line); border-radius: 12px;
+  display: flex; flex-direction: column; gap: 7px;
+  transition: all 280ms var(--ease);
+  position: relative;
+}
+.module-card:hover {
+  border-color: var(--accent-soft);
+  box-shadow: 0 12px 32px color-mix(in srgb, var(--accent) 8%, transparent);
+  transform: translateY(-3px);
+}
+.module-card.featured {
+  border-color: var(--accent);
+  background: linear-gradient(180deg, var(--accent-mist) 0%, #fff 80%);
+}
+.module-card.flagship-row {
+  grid-column: 1 / -1;
+  background: linear-gradient(135deg, var(--accent-mist) 0%, #fff 75%);
+  border-color: var(--accent);
+  box-shadow: 0 14px 42px color-mix(in srgb, var(--accent) 10%, transparent);
+  padding: 18px 22px;
+  display: grid; grid-template-columns: 0.62fr 1.5fr;
+  gap: 20px; align-items: center;
+}
+.module-name { font-family: var(--mono); font-size: 13.5px; font-weight: 600; color: var(--ink); }
+.module-card.flagship-row .module-name { font-size: 16px; }
+.module-desc { font-size: 12px; color: var(--ink-soft); line-height: 1.42; }
+.module-desc code {
+  background: var(--cream); padding: 1px 5px; border-radius: 4px;
+  border: 1px solid var(--line); font-size: 11px; color: var(--accent-deep);
+}
+.module-pill {
+  position: absolute; top: 11px; right: 11px;
+  font-family: var(--mono); font-size: 9px; font-weight: 600;
+  letter-spacing: 0.1em; text-transform: uppercase;
+  padding: 3px 8px; border-radius: 100px;
+  background: var(--accent); color: #fff;
+}
+.module-card.flagship-row .module-pill { position: static; margin-top: 7px; display: inline-block; }
+
+/* ─── SLIDE 11 — THE 10X ─── */
+.tenx-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; margin-top: 28px; }
+.tenx-stat { text-align: left; }
+.tenx-num {
+  font-family: var(--serif); font-style: italic;
+  font-size: clamp(64px, 8vw, 120px);
+  color: var(--accent); line-height: 0.95;
+  letter-spacing: -0.03em; display: block; margin-bottom: 4px;
+}
+.tenx-label {
+  font-family: var(--mono); font-size: 12px; font-weight: 600;
+  letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink); margin-bottom: 6px;
+}
+.tenx-body { font-size: 13.5px; color: var(--ink-soft); line-height: 1.46; max-width: 300px; }
+.tenx-tag {
+  margin-top: 32px; text-align: center;
+  font-family: var(--serif); font-style: italic;
+  font-size: clamp(20px, 2vw, 28px); color: var(--ink);
+  max-width: 900px; margin-inline: auto; line-height: 1.3;
+}
+
+/* ─── SLIDE 12 — THREE TAKEAWAYS ─── */
+.takeaway-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; margin-top: 32px; }
+.takeaway-card {
+  padding: 28px 24px;
+  background: var(--paper); border: 1px solid var(--line); border-radius: 18px;
+  position: relative; overflow: hidden;
+  display: flex; flex-direction: column; gap: 13px;
+  transition: all 320ms var(--ease);
+}
+.takeaway-card::before {
+  content: ''; position: absolute; top: 0; left: 0;
+  width: 100%; height: 4px; background: var(--accent);
+  transform: scaleX(0); transform-origin: left;
+  transition: transform 500ms var(--ease);
+}
+.takeaway-card:hover {
+  transform: translateY(-5px); border-color: var(--accent-soft);
+  box-shadow: 0 22px 56px color-mix(in srgb, var(--accent) 10%, transparent);
+}
+.slide.active .takeaway-card::before { transform: scaleX(1); transition-delay: 320ms; }
+.slide.active .takeaway-card:nth-child(2)::before { transition-delay: 460ms; }
+.slide.active .takeaway-card:nth-child(3)::before { transition-delay: 600ms; }
+.takeaway-num {
+  font-family: var(--serif); font-style: italic;
+  font-size: clamp(54px, 5.8vw, 86px);
+  color: var(--accent); line-height: 0.95; letter-spacing: -0.02em;
+}
+.takeaway-h { font-family: var(--serif); font-size: clamp(22px, 2.2vw, 30px); line-height: 1.12; color: var(--ink); }
+.takeaway-body { font-size: 14px; line-height: 1.54; color: var(--ink-soft); }
+.takeaway-tag {
+  margin-top: auto; padding-top: 12px;
+  border-top: 1px dashed var(--line);
+  font-family: var(--mono); font-size: 10.5px; color: var(--accent-deep); letter-spacing: 0.03em;
+}
+.takeaway-tag a { color: var(--accent-deep); text-decoration: none; border-bottom: 1px dashed var(--accent-soft); }
+.takeaway-tag a:hover { color: var(--accent); border-bottom-color: var(--accent); }
+
+/* ─── Overview mode ─── */
+.overview {
+  position: fixed; inset: 0;
+  background: rgba(31, 31, 31, 0.96);
+  backdrop-filter: blur(8px);
+  z-index: 100;
+  display: none;
+  padding: 64px 56px 48px;
+  overflow: auto;
+}
+.overview.open { display: block; }
+.overview-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+.ov-thumb {
+  background: var(--paper); border-radius: 10px;
+  aspect-ratio: 16/9; padding: 18px 20px;
+  cursor: pointer; transition: transform 240ms var(--ease), box-shadow 240ms ease;
+  display: flex; flex-direction: column; justify-content: space-between;
+  border: 2px solid transparent; overflow: hidden;
+}
+.ov-thumb:hover { transform: scale(1.02); }
+.ov-thumb.current { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-glow); }
+.ov-num { font-family: var(--mono); font-size: 11px; color: var(--ink-muted); }
+.ov-title { font-family: var(--serif); font-size: 17px; line-height: 1.15; color: var(--ink); }
+.ov-foot {
+  position: fixed; bottom: 16px; left: 0; right: 0; text-align: center;
+  font-family: var(--mono); font-size: 11px; color: rgba(255, 255, 255, 0.55);
+}
+
+@media (max-width: 1100px) {
+  .timeline { grid-template-columns: repeat(2, 1fr); }
+  .module-grid, .pillars, .tenx-grid, .takeaway-grid { grid-template-columns: 1fr 1fr; }
+  .shift-grid, .infra-grid, .radial-wrap, .loop-wrap, .qa-wrap { grid-template-columns: 1fr; }
+  .lane-grid { grid-template-columns: 1fr 1fr; }
+  .lane-flow { flex-wrap: wrap; gap: 10px; }
+  .lane-flow-step + .lane-flow-step { margin-left: 0; }
+  .lane-flow-step + .lane-flow-step::before { display: none; }
+}
+@media (max-width: 700px) {
+  .timeline, .module-grid, .pillars, .tenx-grid, .takeaway-grid, .lane-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<div class="kbd-hint">
+  <span class="kbd">←</span><span class="kbd">→</span> nav · <span class="kbd">O</span> overview · <span class="kbd">F</span> fullscreen
+</div>
+
+<main class="deck" id="deck" data-deck-suffix="Agentic Delivery">
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       SLIDE 1 — HERO
+       ═══════════════════════════════════════════════════════════════ -->
+  <section class="slide hero" data-title="1 prompt · 1 shot · end-to-end">
+    <span class="spark s1"></span><span class="spark s2"></span><span class="spark s3"></span>
+    <span class="spark s4"></span><span class="spark s5"></span>
+    <div class="slide-inner hero-inner">
+      <div class="top-mark"><span class="mark-accent">·</span> Agentic Delivery · Open Playbook <span class="mark-accent">·</span></div>
+      <h1>
+        <span class="line">1 prompt.</span>
+        <span class="line">1 shot.</span>
+        <span class="line"><span class="underline">End&#8209;to&#8209;end.</span></span>
+      </h1>
+      <p class="sub">A new mindset for shipping at agentic scale —<br>where the agent owns the whole process, not every step.</p>
+      <div class="meta">
+        <span>12 slides</span>
+        <span>·</span>
+        <span>by Daniel Freund</span>
+        <span>·</span>
+        <span>press <span class="kbd" style="font-size:11px;padding:1px 6px;">→</span> to begin</span>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       SLIDE 2 — THE SHIFT
+       ═══════════════════════════════════════════════════════════════ -->
+  <section class="slide" data-title="The shift">
+    <span class="slide-num">02</span>
+    <div class="slide-inner">
+      <div class="eyebrow">The shift</div>
+      <h2 style="max-width: 1000px;">
+        Forget everything you know about <span class="underline">coding with AI.</span>
+      </h2>
+      <div class="shift-grid stagger">
+        <div class="panel old">
+          <span class="panel-label">The old way</span>
+          <div class="panel-title">Hand-holding, step by step.</div>
+          <div class="chat-list">
+            <div class="chat-bubble me">make a branch for ticket 4812 (or click around the tracker to do it manually)</div>
+            <div class="chat-bubble agent">done. on <code>t4812_…</code></div>
+            <div class="chat-bubble me">now write the code change</div>
+            <div class="chat-bubble agent">applied. tests?</div>
+            <div class="chat-bubble me">add tests, run them</div>
+            <div class="chat-bubble agent">2 fail. fix?</div>
+            <div class="chat-bubble me">yes. then lint, commit, push.</div>
+            <div class="chat-bubble me">now create a PR…</div>
+            <div class="chat-bubble agent" style="opacity: 0.55;">…and so on.</div>
+          </div>
+        </div>
+        <div class="panel new">
+          <span class="panel-label">The new way</span>
+          <div class="panel-title"><em>1 prompt.</em> Then watch.</div>
+          <div class="chat-list" style="margin-bottom: 4px;">
+            <div class="chat-bubble me" style="background: var(--ink); border-color: var(--ink);">take this ticket end-to-end</div>
+          </div>
+          <div>
+            <div class="run-line"><span class="check">✓</span> Ticket created in your issue tracker</div>
+            <div class="run-line"><span class="check">✓</span> Isolated worktree + branch provisioned</div>
+            <div class="run-line"><span class="check">✓</span> Code &amp; tests written</div>
+            <div class="run-line"><span class="check">✓</span> Typecheck · unit tests · lint — green</div>
+            <div class="run-line"><span class="check">✓</span> PR opened from the full branch diff</div>
+            <div class="run-line"><span class="check">✓</span> Private staging env triggered</div>
+            <div class="run-line"><span class="check">✓</span> CI tracked → green</div>
+            <div class="run-line"><span class="check">✓</span> Right commit live on env (runtime verified)</div>
+            <div class="run-line"><span class="check">✓</span> Agent QA'd the change on staging</div>
+            <div class="run-line"><span class="check">✓</span> Automated PR-review comments addressed</div>
+            <div class="run-line"><span class="check">✓</span> Team-chat ping to the review channel</div>
+            <div class="run-line"><span class="check">✓</span> After merge: prod monitoring (<span style="color: var(--accent-deep);">/post-merge-check</span>)</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       SLIDE 3 — THE MINDSET
+       ═══════════════════════════════════════════════════════════════ -->
+  <section class="slide" data-title="The mindset">
+    <span class="slide-num">03</span>
+    <div class="slide-inner">
+      <div class="eyebrow">The mindset</div>
+      <h2 style="max-width: 1000px;">
+        Plan once.<br>Then <span class="underline">let go.</span>
+      </h2>
+      <p class="lead" style="max-width: 720px; margin-top: 14px;">
+        Your job is the plan. The agent's job is everything after.
+      </p>
+      <div class="pillars stagger">
+        <div class="pillar">
+          <div class="pillar-num">1</div>
+          <div class="pillar-title">Plan</div>
+          <p class="pillar-body">Get the direction right before you start. Ask hard questions, agree on file paths, scope, and test scenarios. <strong>It's OK to plan.</strong></p>
+        </div>
+        <div class="pillar">
+          <div class="pillar-num">2</div>
+          <div class="pillar-title">Unleash</div>
+          <p class="pillar-body">One prompt. Ticket → worktree → code → tests → quality gates → PR → staging → QA → team chat. The agent owns the whole process, not just every step.</p>
+        </div>
+        <div class="pillar">
+          <div class="pillar-num">3</div>
+          <div class="pillar-title">Verify</div>
+          <p class="pillar-body">The agent checks its own work — warehouse ground truth, LLM traces, observability logs, real staging API calls. If a phase fails, it fixes the cause and re-runs the chain.</p>
+        </div>
+      </div>
+      <div class="tagline">
+        Stop thinking <em>"how do I drive the agent."</em><br>
+        Start thinking <em>"how do I scope the outcome."</em>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       SLIDE 4 — 12 PHASES
+       ═══════════════════════════════════════════════════════════════ -->
+  <section class="slide" data-title="What end-to-end actually means">
+    <span class="slide-num">04</span>
+    <div class="slide-inner">
+      <div class="eyebrow">What "end-to-end" actually means</div>
+      <h2 style="max-width: 1000px;">12 phases. <span class="underline">1 prompt.</span></h2>
+      <p class="lead" style="margin-top: 10px; max-width: 740px;">Each phase is automated, observed, and self-healing. Every card shows the capability it touches.</p>
+      <div class="timeline stagger">
+        <div class="tl-step"><div class="tl-num">1</div><div class="tl-icon">📋</div><div class="tl-title">Ticket</div><div class="tl-body">Discussion → scoped ticket with Problem · Fix · Tests · Evidence.</div><div class="tl-tool">via issue-tracker MCP</div></div>
+        <div class="tl-step"><div class="tl-num">2</div><div class="tl-icon">🌳</div><div class="tl-title">Worktree</div><div class="tl-body">Isolated git worktree on an auto-named branch — owned by tooling, not ad-hoc git.</div><div class="tl-tool">via &lt;dev-cli&gt;</div></div>
+        <div class="tl-step"><div class="tl-num">3</div><div class="tl-icon">⚙️</div><div class="tl-title">Implement</div><div class="tl-body">Edits the exact files agreed in the plan. No drift, no scope creep.</div><div class="tl-tool">via code-search MCP</div></div>
+        <div class="tl-step"><div class="tl-num">4</div><div class="tl-icon">🧪</div><div class="tl-title">Tests</div><div class="tl-body">Comprehensive tests — golden path, edge cases, regression guards.</div><div class="tl-tool">via /generate-tests</div></div>
+        <div class="tl-step"><div class="tl-num">5</div><div class="tl-icon">✅</div><div class="tl-title">Quality gates</div><div class="tl-body">Typecheck · tests · lint. Auto-fixes what it can, retries until green.</div><div class="tl-tool">via /typecheck-lint</div></div>
+        <div class="tl-step"><div class="tl-num">6</div><div class="tl-icon">🚀</div><div class="tl-title">PR</div><div class="tl-body">Conventional commit, auto-generated PR body with Problem/Fix/Tests.</div><div class="tl-tool">via /create-pr</div></div>
+        <div class="tl-step"><div class="tl-num">7</div><div class="tl-icon">☁️</div><div class="tl-title">Staging env</div><div class="tl-body">Triggers the ephemeral env, then watches the CI workflow through to green.</div><div class="tl-tool">via /setup-env · CI</div></div>
+        <div class="tl-step"><div class="tl-num">8</div><div class="tl-icon">🎯</div><div class="tl-title">Commit live</div><div class="tl-body">Verifies the just-pushed commit SHA is actually running on the pod before QA.</div><div class="tl-tool">via kubectl · runtime</div></div>
+        <div class="tl-step"><div class="tl-num">9</div><div class="tl-icon">🔬</div><div class="tl-title">Agent QA</div><div class="tl-body">Calls real endpoints with warehouse-fetched test data. Compares to ground truth.</div><div class="tl-tool">via /qa-staging · warehouse</div></div>
+        <div class="tl-step"><div class="tl-num">10</div><div class="tl-icon">💬</div><div class="tl-title">PR comment</div><div class="tl-body">Posts QA evidence: curl examples, diffed responses, and trace links.</div><div class="tl-tool">via github · traces</div></div>
+        <div class="tl-step"><div class="tl-num">11</div><div class="tl-icon">🔁</div><div class="tl-title">Review-bot loop</div><div class="tl-body">Reads automated PR review comments, applies fixes, re-runs gates, resolves threads.</div><div class="tl-tool">via automated PR review</div></div>
+        <div class="tl-step"><div class="tl-num">12</div><div class="tl-icon">📣</div><div class="tl-title">Review request</div><div class="tl-body">Posts to the team's review channel with PR link, QA summary, staging URL — and tags reviewers.</div><div class="tl-tool">via team-chat MCP</div></div>
+      </div>
+      <div class="post-note">
+        <span class="arrow">→</span>
+        <span><strong>And beyond merge:</strong> <code>/post-merge-check</code> keeps watching prod — error tracker · logs &amp; APM · data warehouse · LLM traces — for regressions <em>and</em> feature correctness, in cycles, posting each cycle's findings to team chat.</span>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       SLIDE 5 — THE DEV CLI
+       ═══════════════════════════════════════════════════════════════ -->
+  <section class="slide" data-title="The dev CLI — the agent's hands">
+    <span class="slide-num">05</span>
+    <div class="slide-inner">
+      <div class="eyebrow">The infrastructure that makes it possible</div>
+      <h2 style="max-width: 1000px;">Your <span class="underline">dev CLI</span> is the agent's hands.</h2>
+      <p class="lead" style="margin-top: 8px; max-width: 840px;">One command turns "I'd like to work on ticket X" into an <strong>isolated git worktree</strong>, an <strong>auto-named branch</strong>, and a <strong>private, auto-deployed staging environment</strong>. Any small wrapper script can own this contract.</p>
+      <div class="infra-hero">
+        <div class="infra-hero-title">Do everything. <em>Stay in your terminal.</em></div>
+        <div class="infra-hero-body">Your terminal is the single pane of glass. <strong>Code · tests · deploy · k8s · warehouse · logs · errors · LLM traces · chat handoff</strong> — the agent runs the whole chain without you opening another tab. <strong>No context-switching tax.</strong></div>
+      </div>
+      <div class="infra-grid">
+        <div class="dx-points stagger">
+          <div class="dx-point">
+            <div class="dx-icon">a</div>
+            <div>
+              <div class="dx-h">A worktree per ticket.</div>
+              <div class="dx-b">5 tickets in flight? 5 isolated worktrees, each on its own branch. No <code>git stash</code> hell, no branch-switching tax. <code>&lt;dev-cli&gt; use t&lt;id&gt;</code> jumps right in.</div>
+            </div>
+          </div>
+          <div class="dx-point">
+            <div class="dx-icon">b</div>
+            <div>
+              <div class="dx-h">Staging on tap, from your terminal.</div>
+              <div class="dx-b">Each ticket gets a private auto-deployed env: <code>https://&lt;svc&gt;-t&lt;id&gt;.staging.example.com</code>. The agent QAs against it. You preview against it. No "wait for staging" queue.</div>
+            </div>
+          </div>
+          <div class="dx-point">
+            <div class="dx-icon">c</div>
+            <div>
+              <div class="dx-h">Tooling owns branches, never ad-hoc git.</div>
+              <div class="dx-b">Three commands cover the lifecycle: <em>open workspace</em> · <em>start workflow</em> · <em>spin up env</em>. If the CLI fails, the agent stops rather than hand-rolling a branch CI/CD can't deploy.</div>
+            </div>
+          </div>
+          <div class="dx-point">
+            <div class="dx-icon">d</div>
+            <div>
+              <div class="dx-h">Wired into every engineering data source.</div>
+              <div class="dx-b">From inside a worktree, the agent reaches the data warehouse, logs, error tracker, LLM traces, Kubernetes, and team chat — already authenticated.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="wt-viz stagger">
+          <div class="wt-viz-title">5 tickets · 5 worktrees · 5 envs · in parallel</div>
+          <div class="wt-row">
+            <span class="wt-ticket">t4812</span>
+            <span class="wt-branch">t4812_billing-currency</span>
+            <span class="wt-env green">staging up</span>
+          </div>
+          <div class="wt-row">
+            <span class="wt-ticket">t4819</span>
+            <span class="wt-branch">t4819_search-fallback</span>
+            <span class="wt-env green">staging up</span>
+          </div>
+          <div class="wt-row">
+            <span class="wt-ticket">t4824</span>
+            <span class="wt-branch">t4824_webhook-retry</span>
+            <span class="wt-env">deploying…</span>
+          </div>
+          <div class="wt-row">
+            <span class="wt-ticket">t4831</span>
+            <span class="wt-branch">t4831_export-flag</span>
+            <span class="wt-env green">staging up</span>
+          </div>
+          <div class="wt-row">
+            <span class="wt-ticket">t4840</span>
+            <span class="wt-branch">t4840_rate-limiter</span>
+            <span class="wt-env">deploying…</span>
+          </div>
+        </div>
+      </div>
+      <div class="infra-foot">
+        <strong>The takeaway:</strong> give your agents one tool that owns <code>ticket → worktree → branch → env</code> — everything downstream becomes automatable.
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       SLIDE 6 — DATA SOURCES (RADIAL)
+       ═══════════════════════════════════════════════════════════════ -->
+  <section class="slide" data-title="The agent's eyes">
+    <span class="slide-num">06</span>
+    <div class="slide-inner">
+      <div class="eyebrow">The agent's eyes</div>
+      <h2 style="max-width: 1000px;">It verifies <span class="underline">itself.</span> Because it can.</h2>
+      <div class="radial-wrap stagger">
+        <div class="radial">
+          <svg viewBox="0 0 500 500">
+            <g stroke="var(--accent-soft)" stroke-width="1.2" fill="none">
+              <line x1="250" y1="250" x2="250" y2="40" />
+              <line x1="250" y1="250" x2="430" y2="100" />
+              <line x1="250" y1="250" x2="470" y2="250" />
+              <line x1="250" y1="250" x2="430" y2="400" />
+              <line x1="250" y1="250" x2="250" y2="460" />
+              <line x1="250" y1="250" x2="70" y2="400" />
+              <line x1="250" y1="250" x2="30" y2="250" />
+              <line x1="250" y1="250" x2="70" y2="100" />
+              <line x1="250" y1="250" x2="380" y2="60" />
+              <line x1="250" y1="250" x2="120" y2="60" />
+              <line x1="250" y1="250" x2="380" y2="440" />
+              <line x1="250" y1="250" x2="120" y2="440" />
+            </g>
+            <circle cx="250" cy="250" r="196" fill="none" stroke="var(--accent-soft)" stroke-width="1" stroke-dasharray="2 4" opacity="0.65" />
+          </svg>
+          <div class="radial-center">agent</div>
+          <span class="radial-node" style="top: 1%; left: 50%; transform: translateX(-50%);"><span class="dot-mini"></span>Warehouse</span>
+          <span class="radial-node" style="top: 22%; right: -2%;"><span class="dot-mini"></span>Logs &amp; APM</span>
+          <span class="radial-node" style="top: 50%; right: -4%; transform: translateY(-50%);"><span class="dot-mini"></span>Error Tracker</span>
+          <span class="radial-node" style="bottom: 22%; right: -2%;"><span class="dot-mini"></span>LLM Traces</span>
+          <span class="radial-node" style="bottom: 1%; left: 50%; transform: translateX(-50%);"><span class="dot-mini"></span>Issue Tracker</span>
+          <span class="radial-node" style="bottom: 22%; left: -2%;"><span class="dot-mini"></span>GitHub</span>
+          <span class="radial-node" style="top: 50%; left: -4%; transform: translateY(-50%);"><span class="dot-mini"></span>Team Chat</span>
+          <span class="radial-node" style="top: 22%; left: -2%;"><span class="dot-mini"></span>Code &amp; CI</span>
+          <span class="radial-node" style="top: 8%; right: 11%;"><span class="dot-mini"></span>Domain MCP</span>
+          <span class="radial-node" style="top: 8%; left: 10%;"><span class="dot-mini"></span>Sim / Eval API</span>
+          <span class="radial-node" style="bottom: 8%; right: 11%;"><span class="dot-mini"></span>Kubernetes</span>
+          <span class="radial-node" style="bottom: 8%; left: 11%;"><span class="dot-mini"></span>Design Docs</span>
+        </div>
+
+        <div class="radial-side">
+          <h3>Every one is an MCP or CLI.</h3>
+          <p class="lead" style="font-size: 16.5px; line-height: 1.5; margin-bottom: 18px;">
+            The agent calls them like functions. Not <em>"please copy these logs"</em> — actual structured tool calls. Every missing integration is a blind spot.
+          </p>
+          <ul class="radial-list">
+            <li>Data warehouse — ground truth</li>
+            <li>Observability — logs &amp; APM</li>
+            <li>Error tracker — runtime issues</li>
+            <li>LLM traces — reasoning checks</li>
+            <li>Issue tracker — scoped tickets</li>
+            <li>GitHub — PRs, diffs &amp; CI</li>
+            <li>Team chat — context &amp; handoff</li>
+            <li>Kubernetes — live pod state</li>
+            <li>Code &amp; CI MCP — cross-repo search</li>
+            <li>Domain MCPs — internal tools</li>
+            <li>Sim / eval API — staging hooks</li>
+            <li>Docs &amp; specs — design context</li>
+          </ul>
+          <p style="margin-top: 20px; font-family: var(--mono); font-size: 12px; color: var(--ink-muted);">
+            $ agent mcp list <span style="color: var(--accent);">→ 12+ capabilities, all auth'd</span>
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       SLIDE 7 — AGENTIC QA (THE MOAT)
+       ═══════════════════════════════════════════════════════════════ -->
+  <section class="slide" data-title="Agentic QA — the moat">
+    <span class="slide-num">07</span>
+    <div class="slide-inner">
+      <div class="eyebrow">The part everyone else struggles with</div>
+      <h2 style="max-width: 1050px;">Agentic QA. <span class="underline">This is the moat.</span></h2>
+      <p class="lead" style="margin-top: 8px; max-width: 840px;">Green unit tests prove the code compiles and your assumptions hold. They don't prove the <em>change works</em>. The agent proves it — on a real staging env, against real data, with evidence a reviewer can check.</p>
+
+      <div class="qa-wrap stagger">
+        <div class="qa-steps">
+          <div class="qa-step">
+            <div class="qa-step-num">1</div>
+            <div>
+              <div class="qa-step-h">The QA plan is part of the feature plan</div>
+              <div class="qa-step-d">While planning, the agent <strong>thinks hard about how it will test the change</strong> — and builds testability into the implementation: staging-only simulation endpoints, structured log markers, queryable hooks. It QAs <strong>what changed</strong>, not a generic smoke test.</div>
+            </div>
+          </div>
+          <div class="qa-step">
+            <div class="qa-step-num">2</div>
+            <div>
+              <div class="qa-step-h">Ground truth <em>before</em> the call<span class="tool">warehouse SQL</span></div>
+              <div class="qa-step-d">Discovers schemas across repos (ORM models, migrations, FKs), fetches 2–3 real test entities from the staging warehouse, and <strong>independently computes the expected result</strong>. Now there's an objective baseline to compare against.</div>
+            </div>
+          </div>
+          <div class="qa-step">
+            <div class="qa-step-num">3</div>
+            <div>
+              <div class="qa-step-h">Exercise the real thing</div>
+              <div class="qa-step-d">Calls the real endpoints on the ticket's staging env — or the simulation hooks built in step 1 for async/conversational flows. For bug fixes: runs the exact same call against the <code>main</code> baseline — bug present there, gone on the branch.</div>
+            </div>
+          </div>
+          <div class="qa-step">
+            <div class="qa-step-num">4</div>
+            <div>
+              <div class="qa-step-h">Verify the observability layer</div>
+              <div class="qa-step-d"><strong>Logs &amp; APM</strong> — no unexpected errors during the test window. <strong>Error tracker</strong> — no new issues. <strong>LLM traces</strong> — for AI services, the reasoning path and tool calls are actually right.</div>
+            </div>
+          </div>
+          <div class="qa-step">
+            <div class="qa-step-num">5</div>
+            <div>
+              <div class="qa-step-h">Post the evidence to the PR</div>
+              <div class="qa-step-d">A structured comment: test-case table, curl examples, response diffs, trace links, and a clear merge / don't-merge verdict. Reviewers see <strong>proof</strong>, not "QA passed, trust me."</div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="qa-loop-card">
+            <div class="qa-loop-title">…and it runs on a loop</div>
+            <div class="qa-loop-line"><span class="st ok">✓</span> case 1 · standard tier — matches ground truth</div>
+            <div class="qa-loop-line"><span class="st ok">✓</span> case 2 · annual billing — matches ground truth</div>
+            <div class="qa-loop-line"><span class="st bad">✗</span> case 3 · missing region — <em>wrong fallback</em></div>
+            <div class="qa-loop-line"><span class="st loop">↻</span> diagnose → fix in worktree → push</div>
+            <div class="qa-loop-line"><span class="st loop">↻</span> CI green → k8s verify → <em>re-QA all cases</em></div>
+            <div class="qa-loop-line"><span class="st ok">✓</span> 3/3 pass · logs clean · errors clean</div>
+            <div class="qa-loop-line"><span class="st ok">✓</span> evidence posted → ready for review</div>
+          </div>
+          <div class="qa-evidence">
+            <strong>Finds a problem → pushes a fix → QAs again.</strong> The loop only exits on a real pass. If the change is genuinely broken, it <strong>stops and says so</strong> — it never fakes a QA pass.
+          </div>
+          <div class="qa-credit-note">
+            <div class="qa-credit-title">Standing on open shoulders: <span class="accent">manifest-dev</span></div>
+            <div class="qa-credit-body">
+              Shares its core verification principle: every claim needs <strong>fresh PASS evidence</strong> — re-proven now, never asserted from memory.
+            </div>
+            <a href="https://github.com/doodledood/manifest-dev" target="_blank" rel="noopener">github.com/doodledood/manifest-dev</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       SLIDE 8 — SELF-HEALING LOOP
+       ═══════════════════════════════════════════════════════════════ -->
+  <section class="slide" data-title="The self-healing loop">
+    <span class="slide-num">08</span>
+    <div class="slide-inner">
+      <div class="eyebrow">The self-healing loop</div>
+      <h2 style="max-width: 1000px;">Phases never just <span class="underline">fail and stop.</span></h2>
+      <p class="lead" style="margin-top: 12px; max-width: 740px;">When CI breaks, when a test flakes, when an automated PR reviewer flags an issue, when staging QA spots a bug — the same agent diagnoses and fixes it, with clear retry caps.</p>
+      <div class="loop-wrap">
+        <svg class="loop-svg" viewBox="0 0 400 400" overflow="visible">
+          <circle class="path" cx="200" cy="200" r="155" />
+          <circle class="flow" cx="200" cy="200" r="155" />
+          <g font-family="JetBrains Mono, monospace" font-size="12">
+            <circle cx="200" cy="45" r="8" fill="var(--accent)" />
+            <text class="loop-node" x="200" y="25" text-anchor="middle">implement</text>
+            <circle cx="334" cy="122" r="8" fill="var(--accent)" />
+            <text class="loop-node" x="356" y="124" text-anchor="start">tests</text>
+            <circle cx="334" cy="278" r="8" fill="var(--accent)" />
+            <text class="loop-node" x="356" y="282" text-anchor="start">PR · CI</text>
+            <circle cx="200" cy="355" r="8" fill="var(--accent)" />
+            <text class="loop-node" x="200" y="380" text-anchor="middle">staging QA</text>
+            <circle cx="66" cy="278" r="10" fill="var(--accent)" />
+            <text class="loop-node fail" x="44" y="282" text-anchor="end">fail?</text>
+            <circle cx="66" cy="122" r="10" fill="var(--accent)" />
+            <text class="loop-node" x="44" y="120" text-anchor="end">diagnose</text>
+            <text class="loop-node" x="44" y="135" text-anchor="end">&amp; fix</text>
+          </g>
+          <text x="200" y="195" text-anchor="middle" font-family="DM Serif Display, serif" font-size="22" fill="#1F1F1F" font-style="italic">self-</text>
+          <text x="200" y="220" text-anchor="middle" font-family="DM Serif Display, serif" font-size="22" fill="var(--accent)" font-style="italic">healing</text>
+        </svg>
+
+        <div>
+          <div class="loop-step">
+            <div class="loop-step-num">1</div>
+            <div>
+              <div class="loop-step-h">A phase reports failure</div>
+              <div class="loop-step-d">CI fails, tests catch a regression, a review bot flags a bug, staging QA fails verification — any signal, any source.</div>
+            </div>
+          </div>
+          <div class="loop-step">
+            <div class="loop-step-num">2</div>
+            <div>
+              <div class="loop-step-h">The agent reads the actual error</div>
+              <div class="loop-step-d">Real error output — not "build failed" but the exact typecheck/test/lint failure from CI logs, the review comment body, or the staging response diff.</div>
+            </div>
+          </div>
+          <div class="loop-step">
+            <div class="loop-step-num">3</div>
+            <div>
+              <div class="loop-step-h">It diagnoses, then fixes</div>
+              <div class="loop-step-d">Cross-references the diff against the error. Reads surrounding code. Queries the warehouse or traces if needed. Applies a minimal fix.</div>
+            </div>
+          </div>
+          <div class="loop-step">
+            <div class="loop-step-num">4</div>
+            <div>
+              <div class="loop-step-h">It re-runs <em>everything downstream</em></div>
+              <div class="loop-step-d">Not just the failing phase. Re-runs gates, pushes, redeploys, re-verifies the live commit, and re-QAs. Caps retries and escalates cleanly if genuinely blocked.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       SLIDE 9 — REMOTE DELEGATION LANE
+       ═══════════════════════════════════════════════════════════════ -->
+  <section class="slide" data-title="Background agents — the remote lane">
+    <span class="slide-num">09</span>
+    <div class="slide-inner">
+      <div class="eyebrow">A second lane · remote delegation</div>
+      <h2 style="max-width: 1050px;"><span class="underline">Background agents.</span> Same mindset, remote machine.</h2>
+      <p class="lead" style="margin-top: 8px; max-width: 860px;">A remote coding agent does <strong>not</strong> replace local E2E skills — it's a second lane: delegate a well-scoped ticket and let a cloud runner take it to a review-ready PR while your local agent verifies it on staging.</p>
+
+      <div class="lane-flow stagger">
+        <div class="lane-flow-step">
+          <div class="lane-flow-h">Delegate</div>
+          <div class="lane-flow-d">Trigger from the ticket, team chat, or plan locally and run <code style="font-size:10px;">/delegate-with-qa</code>.</div>
+        </div>
+        <div class="lane-flow-step">
+          <div class="lane-flow-h">Plan</div>
+          <div class="lane-flow-d">Reads the ticket description — so a sharp, QA-aware plan written upfront is everything.</div>
+        </div>
+        <div class="lane-flow-step dark">
+          <div class="lane-flow-h">Build — remotely</div>
+          <div class="lane-flow-d">Own branch, real containers (DB · cache · queues), actually runs tests. Laptop isn't involved.</div>
+        </div>
+        <div class="lane-flow-step">
+          <div class="lane-flow-h">PR + staging env</div>
+          <div class="lane-flow-d">Opens the PR and spins up an ephemeral staging environment automatically.</div>
+        </div>
+        <div class="lane-flow-step">
+          <div class="lane-flow-h">Review &amp; QA loop</div>
+          <div class="lane-flow-d">Critically reviews the PR, fixes gaps or CI/review comments, and proves it on staging.</div>
+        </div>
+        <div class="lane-flow-step">
+          <div class="lane-flow-h">Ready for review</div>
+          <div class="lane-flow-d">You review the diff + QA evidence, approve, and merge. Progress streams to chat.</div>
+        </div>
+      </div>
+
+      <div class="lane-grid stagger">
+        <div class="lane-card">
+          <div class="lane-card-h">☁️ Remote machine</div>
+          <div class="lane-card-d">Runs in the cloud — <strong>close the lid and walk away</strong>. Delegate before a meeting, come back to a PR.</div>
+        </div>
+        <div class="lane-card">
+          <div class="lane-card-h">🎛️ Auditable runs</div>
+          <div class="lane-card-d">Centralized traces and cost per step. Every run is reproducible with zero laptop-state drift.</div>
+        </div>
+        <div class="lane-card">
+          <div class="lane-card-h">🧠 Consistent models</div>
+          <div class="lane-card-d">Platform-level model configuration keeps output quality predictable across every run and every engineer.</div>
+        </div>
+        <div class="lane-card">
+          <div class="lane-card-h">🧰 Curated harness</div>
+          <div class="lane-card-d">Pre-wired per-service test environments improve centrally for the whole org at once.</div>
+        </div>
+        <div class="lane-card">
+          <div class="lane-card-h">🔒 Scoped security</div>
+          <div class="lane-card-d">Runs in an isolated cloud sandbox with scoped credentials — no broad secrets scattered across laptops.</div>
+        </div>
+        <div class="lane-card">
+          <div class="lane-card-h">📏 Uniform bar</div>
+          <div class="lane-card-d">Every developer gets the same fine-tuned delivery pipeline instead of ad-hoc local setups.</div>
+        </div>
+        <div class="lane-card">
+          <div class="lane-card-h">🔀 True parallelism</div>
+          <div class="lane-card-d">Offload small fixes and follow-ups remotely — keep your local session for deep architectural work.</div>
+        </div>
+        <div class="lane-card">
+          <div class="lane-card-h">🤝 Best of both</div>
+          <div class="lane-card-d">Deep task? <strong>Plan locally, delegate remotely</strong> — <code>/delegate-with-qa</code> writes the plan, delegates, and runs the staging QA loop.</div>
+        </div>
+      </div>
+
+      <div class="lane-banner stagger">
+        <div class="lane-banner-text"><strong>Not a replacement — a lane choice.</strong> Small, well-scoped single-repo work → background agent. Deep planning → plan locally, then hand off with <code>/delegate-with-qa</code>. Complex interactive loops → local E2E skills.</div>
+        <div class="lane-banner-stats">
+          <span><b>2</b>delivery lanes<br>local + remote</span>
+          <span><b>1</b>quality bar<br>same QA proof</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       SLIDE 10 — THE OPEN SKILL CATALOG
+       ═══════════════════════════════════════════════════════════════ -->
+  <section class="slide" data-title="The open skill catalog">
+    <span class="slide-num">10</span>
+    <div class="slide-inner">
+      <div class="eyebrow">Vendor-neutral · ready to adapt</div>
+      <h2 style="max-width: 1000px;">Skills that turn this into <span class="underline">the default workflow.</span></h2>
+      <p class="lead" style="margin-top: 8px;">14 vendor-neutral skills — written by capability so you can wire them to your own stack.</p>
+      <div class="cli-cmd" data-copy="git clone https://github.com/danielfreund17/agentic-delivery-skills.git">
+        <span class="prompt">$</span>
+        <span>git clone <strong style="color:#fff;">https://github.com/danielfreund17/agentic-delivery-skills.git</strong></span>
+        <button class="copy-btn">copy</button>
+      </div>
+
+      <div class="module-grid stagger">
+        <div class="module-card flagship-row">
+          <div>
+            <div class="module-name">ticket-to-review</div>
+            <span class="module-pill">flagship E2E</span>
+          </div>
+          <div class="module-desc">Discussion → PR ready-for-review, end-to-end. Continues past staging provisioning into CI watch · runtime commit verification · agentic QA on staging · structured PR evidence comment · review-bot self-healing loop · final team-chat handoff with reviewers tagged.</div>
+        </div>
+        <div class="module-card">
+          <div class="module-name">ticket-to-staging</div>
+          <div class="module-desc">Discussion → ticket → worktree → code → tests → quality gates → push → ephemeral staging env, in one prompt.</div>
+        </div>
+        <div class="module-card featured">
+          <span class="module-pill">bug E2E</span>
+          <div class="module-name">solve-bug-e2e</div>
+          <div class="module-desc">Full bug loop: multi-source RCA → fix → tests → gates → PR → staging env → baseline-vs-branch QA → evidence on PR.</div>
+        </div>
+        <div class="module-card featured">
+          <span class="module-pill">remote lane</span>
+          <div class="module-name">delegate-with-qa</div>
+          <div class="module-desc">Scoped idea → background agent implements → critical review (rewrites if needed) → staging E2E QA + review-comment loop until merge-ready.</div>
+        </div>
+        <div class="module-card">
+          <div class="module-name">post-merge-check</div>
+          <div class="module-desc">After deploy, watches production in cycles across errors, logs/APM, warehouse metrics, and LLM traces for regressions <em>and</em> feature correctness.</div>
+        </div>
+        <div class="module-card featured">
+          <span class="module-pill">investigation</span>
+          <div class="module-name">qa-staging · RCA · traces</div>
+          <div class="module-desc"><code>qa-staging</code> (ground-truth + baseline diff), <code>investigate-bug-report</code> (cross-source RCA), and <code>llm-trace-investigation</code> (reasoning-level checks).</div>
+        </div>
+        <div class="module-card">
+          <div class="module-name">building blocks (×6)</div>
+          <div class="module-desc">Composable primitives: <code>create-pr</code>, <code>generate-tests</code>, <code>typecheck-lint</code>, <code>commit-push</code>, <code>get-ci-issues</code>, <code>setup-env</code>.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       SLIDE 11 — THE 10X
+       ═══════════════════════════════════════════════════════════════ -->
+  <section class="slide" data-title="This isn't 2x. It's 10x." data-animate-stats="true">
+    <span class="slide-num">11</span>
+    <div class="slide-inner">
+      <div class="eyebrow">The compounding effect</div>
+      <h2 style="max-width: 1000px;">This isn't <span style="color: var(--ink-muted); font-style: italic;">2x.</span> It's <span class="underline">10x.</span></h2>
+
+      <div class="tenx-grid stagger">
+        <div class="tenx-stat">
+          <span class="tenx-num">5×</span>
+          <div class="tenx-label">tickets in flight</div>
+          <div class="tenx-body">One worktree per ticket means five parallel conversations — each agent owns its phase chain with zero branch collisions.</div>
+        </div>
+        <div class="tenx-stat">
+          <span class="tenx-num">0</span>
+          <div class="tenx-label">manual env setups</div>
+          <div class="tenx-body">No more "wait for staging," no manual deploy wrangling, no staring at <code>kubectl get pods</code>. The agent provisions and verifies.</div>
+        </div>
+        <div class="tenx-stat">
+          <span class="tenx-num">0</span>
+          <div class="tenx-label">manual CI fixups</div>
+          <div class="tenx-body">Typecheck broke. Lint complained. A test failed. The agent reads the exact CI output, fixes, and re-pushes automatically.</div>
+        </div>
+        <div class="tenx-stat">
+          <span class="tenx-num">~2m</span>
+          <div class="tenx-label">prompt → PR open</div>
+          <div class="tenx-body">For a small fix — discussion converged → ticket filed → branch up → tests in → PR opened — sub-2-minute path on a warm worktree.</div>
+        </div>
+        <div class="tenx-stat">
+          <span class="tenx-num">95%</span>
+          <div class="tenx-label">self-healed iterations</div>
+          <div class="tenx-body">Review-bot comments, flaky tests, type errors, lint nits — almost all of them resolve before you ever open the PR.</div>
+        </div>
+        <div class="tenx-stat">
+          <span class="tenx-num">24/7</span>
+          <div class="tenx-label">no context switch tax</div>
+          <div class="tenx-body">Your agent doesn't get tired, doesn't lose focus mid-phase, and doesn't miss a thread. Keeps progressing between your meetings.</div>
+        </div>
+      </div>
+
+      <div class="tenx-tag">
+        You're not faster. <em>Your scope is bigger.</em><br>You ship outcomes, not commits.
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       SLIDE 12 — THREE TAKEAWAYS
+       ═══════════════════════════════════════════════════════════════ -->
+  <section class="slide" data-title="Three takeaways.">
+    <span class="slide-num">12</span>
+    <div class="slide-inner">
+      <div class="eyebrow">If you remember nothing else</div>
+      <h2 style="max-width: 1000px;">Three takeaways.</h2>
+
+      <div class="takeaway-grid stagger">
+        <div class="takeaway-card">
+          <div class="takeaway-num">01</div>
+          <div class="takeaway-h">Adopt <span class="underline">end-to-end</span> thinking.</div>
+          <div class="takeaway-body">
+            Stop scoping at <em>"the next step."</em> Scope at <em>"the outcome."</em>
+            One prompt → ticket → review-ready. The agent owns the chain — your job is the plan.
+            <strong>Drive outcomes, not commits.</strong>
+          </div>
+          <div class="takeaway-tag">→ ticket-to-review · solve-bug-e2e · delegate-with-qa · post-merge-check</div>
+        </div>
+
+        <div class="takeaway-card">
+          <div class="takeaway-num">02</div>
+          <div class="takeaway-h">If you're doing it <span class="underline">manually</span>, it's probably wrong.</div>
+          <div class="takeaway-body">
+            Every manual step is a missing tool. Don't ask <em>"how do I do this myself"</em> — ask <em>"how do I unlock the agent to see and do this itself."</em> Custom domain MCPs, simulation APIs, structured logs, exposed hooks, kubectl, warehouse queries. <strong>Build it once, the agent uses it forever.</strong>
+          </div>
+          <div class="takeaway-tag">→ visibility is the unlock · invest in MCPs &amp; test infra</div>
+        </div>
+
+        <div class="takeaway-card">
+          <div class="takeaway-num">03</div>
+          <div class="takeaway-h">If you'll <span class="underline">repeat it</span>, it's a skill.</div>
+          <div class="takeaway-body">
+            Every time you finish something complex, <strong>stop</strong> and ask: <em>"will I repeat this?"</em> If yes — <strong>immediately</strong> make it a skill. The 10-minute investment compounds: next time, it's one prompt. <strong>Every skill in this repo was born exactly this way.</strong>
+          </div>
+          <div class="takeaway-tag">→ <a href="https://github.com/danielfreund17/agentic-delivery-skills" target="_blank" rel="noopener">github.com/danielfreund17/agentic-delivery-skills</a></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ─── Magnetic cursor layers ─── -->
+<div class="cursor-ring" aria-hidden="true"></div>
+<div class="cursor-dot" aria-hidden="true"></div>
+
+<!-- ─── Bottom nav ─── -->
+<div class="nav-bar">
+  <span class="counter" id="counter">01 / 12</span>
+  <div class="progress-track"><div class="progress-bar" id="progress"></div></div>
+  <span class="brand"><span class="mark-dot"></span><span id="current-title">1 prompt · 1 shot · end-to-end</span></span>
+</div>
+
+<!-- ─── Overview ─── -->
+<div class="overview" id="overview">
+  <div class="overview-grid" id="overviewGrid"></div>
+  <div class="ov-foot">click any slide · or press <span style="color:var(--accent-light);">O</span> / <span style="color:var(--accent-light);">Esc</span> to close</div>
+</div>
+
+<script>
+(() => {
+  const deckEl = document.getElementById('deck');
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const total = slides.length;
+  const suffix = deckEl.dataset.deckSuffix || 'Agentic Delivery';
+  let current = 0;
+
+  const counter = document.getElementById('counter');
+  const progress = document.getElementById('progress');
+  const titleEl = document.getElementById('current-title');
+  const overview = document.getElementById('overview');
+  const overviewGrid = document.getElementById('overviewGrid');
+
+  function pad(n) { return String(n).padStart(2, '0'); }
+
+  slides.forEach((s, i) => {
+    const num = s.querySelector('.slide-num');
+    if (num) {
+      if (!num.textContent.trim()) num.textContent = pad(i + 1);
+      num.setAttribute('data-total', pad(total));
+    }
+  });
+
+  const animatedSlides = new WeakSet();
+  function rollStats(slide) {
+    if (!slide || slide.dataset.animateStats !== 'true' || animatedSlides.has(slide)) return;
+    animatedSlides.add(slide);
+    const stats = slide.querySelectorAll('.tenx-num');
+    stats.forEach((el, i) => {
+      const final = el.dataset.final || el.textContent.trim();
+      el.dataset.final = final;
+      const m = final.match(/^([~<>]?)(\d+(?:\.\d+)?)(.*)$/);
+      if (!m || m[3].includes('/')) {
+        el.style.transform = 'scale(0.6)';
+        el.style.opacity = '0';
+        el.style.transition = `transform 650ms cubic-bezier(0.34, 1.56, 0.64, 1) ${220 + i * 80}ms, opacity 450ms ease ${220 + i * 80}ms`;
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          el.style.transform = 'scale(1)'; el.style.opacity = '1';
+        }));
+        return;
+      }
+      const prefix = m[1], n = parseFloat(m[2]), unit = m[3];
+      const dur = 1000 + i * 70;
+      const delay = 220 + i * 80;
+      const start = performance.now();
+      el.textContent = prefix + '0' + unit;
+      el.style.opacity = '0';
+      el.style.transform = 'scale(0.85)';
+      el.style.transition = `opacity 380ms ease ${delay}ms, transform 650ms cubic-bezier(0.34, 1.56, 0.64, 1) ${delay}ms`;
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        el.style.opacity = '1'; el.style.transform = 'scale(1)';
+      }));
+      function frame(now) {
+        const t = Math.min(Math.max((now - start - delay) / dur, 0), 1);
+        const eased = 1 - Math.pow(1 - t, 3);
+        const v = n < 5 ? (n * eased).toFixed(0) : Math.floor(n * eased);
+        el.textContent = prefix + v + unit;
+        if (t < 1) requestAnimationFrame(frame);
+        else el.textContent = final;
+      }
+      requestAnimationFrame(frame);
+    });
+  }
+  function resetStats(slide) {
+    if (!slide || slide.dataset.animateStats !== 'true') return;
+    animatedSlides.delete(slide);
+    slide.querySelectorAll('.tenx-num').forEach(el => {
+      if (el.dataset.final) el.textContent = el.dataset.final;
+      el.style.opacity = ''; el.style.transform = ''; el.style.transition = '';
+    });
+  }
+
+  function go(n) {
+    const prev = slides[current];
+    current = Math.max(0, Math.min(total - 1, n));
+    slides.forEach((s, i) => {
+      s.classList.toggle('active', i === current);
+      s.classList.toggle('past', i < current);
+    });
+    if (prev && prev !== slides[current]) resetStats(prev);
+    if (slides[current]?.dataset.animateStats === 'true') {
+      setTimeout(() => rollStats(slides[current]), 300);
+    }
+    counter.textContent = `${pad(current + 1)} / ${pad(total)}`;
+    progress.style.width = `${((current + 1) / total) * 100}%`;
+    const title = slides[current].dataset.title || '';
+    titleEl.textContent = title;
+    document.title = `${pad(current + 1)}/${pad(total)} · ${title} — ${suffix}`;
+    if (overview.classList.contains('open')) renderOverview();
+  }
+
+  window.goSlide = go;
+  window.goNext = () => go(current + 1);
+
+  function renderOverview() {
+    overviewGrid.innerHTML = slides.map((s, i) => `
+      <div class="ov-thumb ${i === current ? 'current' : ''}" data-idx="${i}">
+        <div class="ov-num">${pad(i + 1)} / ${pad(total)}</div>
+        <div class="ov-title">${(s.dataset.title || '').replace(/</g, '&lt;')}</div>
+      </div>
+    `).join('');
+    overviewGrid.querySelectorAll('.ov-thumb').forEach(el => {
+      el.addEventListener('click', () => {
+        go(parseInt(el.dataset.idx, 10));
+        overview.classList.remove('open');
+      });
+    });
+  }
+
+  function toggleOverview() {
+    overview.classList.toggle('open');
+    if (overview.classList.contains('open')) renderOverview();
+  }
+  function closeOverview() { overview.classList.remove('open'); }
+
+  document.addEventListener('keydown', e => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (overview.classList.contains('open')) {
+      if (e.key === 'Escape' || e.key === 'o' || e.key === 'O') { closeOverview(); e.preventDefault(); }
+      return;
+    }
+    switch (e.key) {
+      case 'ArrowRight':
+      case ' ':
+      case 'PageDown':
+      case 'Enter':
+        go(current + 1); e.preventDefault(); break;
+      case 'ArrowLeft':
+      case 'PageUp':
+      case 'Backspace':
+        go(current - 1); e.preventDefault(); break;
+      case 'Home': go(0); e.preventDefault(); break;
+      case 'End': go(total - 1); e.preventDefault(); break;
+      case 'o':
+      case 'O': toggleOverview(); e.preventDefault(); break;
+      case 'f':
+      case 'F':
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+        else document.exitFullscreen?.();
+        e.preventDefault(); break;
+      default:
+        if (/^[1-9]$/.test(e.key)) { go(parseInt(e.key, 10) - 1); e.preventDefault(); }
+        else if (e.key === '0') { go(9); e.preventDefault(); }
+    }
+  });
+
+  slides.forEach(s => {
+    s.addEventListener('click', e => {
+      if (e.target.closest('a, button, .copy-btn, .cli-cmd, .module-card, .pillar, .ov-thumb, .radial-node, .tl-step, .lane-card, .lane-flow-step, .qa-loop-card')) return;
+      go(current + 1);
+    });
+  });
+
+  document.querySelectorAll('[data-copy]').forEach(el => {
+    el.addEventListener('click', async () => {
+      const txt = el.dataset.copy;
+      try {
+        await navigator.clipboard.writeText(txt);
+        el.classList.add('copied');
+        const btn = el.querySelector('.copy-btn');
+        if (btn) {
+          const orig = btn.textContent;
+          btn.textContent = 'copied!';
+          setTimeout(() => { btn.textContent = orig; el.classList.remove('copied'); }, 1500);
+        }
+      } catch (_) {}
+    });
+  });
+
+  let touchStartX = 0;
+  document.addEventListener('touchstart', e => { touchStartX = e.touches[0].clientX; }, { passive: true });
+  document.addEventListener('touchend', e => {
+    const dx = e.changedTouches[0].clientX - touchStartX;
+    if (Math.abs(dx) > 60) go(current + (dx < 0 ? 1 : -1));
+  }, { passive: true });
+
+  function syncFromHash() {
+    const h = parseInt(location.hash.replace('#', ''), 10);
+    if (!isNaN(h) && h >= 1 && h <= total) go(h - 1);
+  }
+  window.addEventListener('hashchange', syncFromHash);
+
+  if (!matchMedia('(pointer: coarse)').matches) {
+    const dot = document.querySelector('.cursor-dot');
+    const ring = document.querySelector('.cursor-ring');
+    let mx = window.innerWidth / 2, my = window.innerHeight / 2;
+    let dx = mx, dy = my, rx = mx, ry = my;
+    const HOVER_SEL = '.pillar, .tl-step, .module-card, .takeaway-card, .lane-card, .cli-cmd, .ov-thumb, .radial-node, a, button, [data-copy]';
+    document.addEventListener('mousemove', e => {
+      mx = e.clientX; my = e.clientY;
+      if (!document.body.classList.contains('cursor-ready')) document.body.classList.add('cursor-ready');
+      const card = e.target.closest('.pillar, .tl-step, .module-card, .takeaway-card, .lane-card');
+      if (card) {
+        const r = card.getBoundingClientRect();
+        card.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+        card.style.setProperty('--my', (e.clientY - r.top) + 'px');
+      }
+      document.body.classList.toggle('cursor-hover', !!e.target.closest(HOVER_SEL));
+    }, { passive: true });
+    document.addEventListener('mousedown', () => document.body.classList.add('cursor-press'));
+    document.addEventListener('mouseup', () => document.body.classList.remove('cursor-press'));
+    document.addEventListener('mouseleave', () => document.body.classList.remove('cursor-ready'));
+    document.addEventListener('mouseenter', () => document.body.classList.add('cursor-ready'));
+    function tick() {
+      dx += (mx - dx) * 0.55; dy += (my - dy) * 0.55;
+      rx += (mx - rx) * 0.18; ry += (my - ry) * 0.18;
+      dot.style.transform = `translate(${dx}px, ${dy}px) translate(-50%, -50%)`;
+      ring.style.transform = `translate(${rx}px, ${ry}px) translate(-50%, -50%)`;
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  }
+
+  syncFromHash();
+  go(current);
+  renderOverview();
+})();
+</script>
+
+</body>
+</html>
